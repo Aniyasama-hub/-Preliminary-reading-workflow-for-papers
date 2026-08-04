@@ -64,10 +64,11 @@ paper-workflow：论文初步整理归纳工作流
 
 安装方式：
 将本仓库放入 Claude 的 skills 目录（二选一）：
-# 用户级（全局，所有项目可用）
+用户级
 git clone https://github.com/Weisheng-Zhang/paper-workflow.git ~/.claude/skills/paper-workflow
-# 或项目级（仅当前项目）
+项目级
 git clone https://github.com/Weisheng-Zhang/paper-workflow.git <你的项目>/.claude/skills/paper-workflow
+
 > 若从其他位置安装，可手动将 `SKILL.md` 与 `README.md` 放入任意已配置的 skills 目录。
 
 使用：
