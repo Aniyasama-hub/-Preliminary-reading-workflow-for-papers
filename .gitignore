@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.env.*
+tests/test-runs/
+references/database/*
+!references/database/.gitkeep
+vault-config.local.yaml
+paper-workflow-debug/
+paper-workflow-knowledge/
+.paper-workflow/
+~$*

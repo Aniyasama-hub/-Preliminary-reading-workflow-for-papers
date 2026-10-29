@@ -1,108 +1,78 @@
-paper-workflow：论文初步整理归纳工作流
-面向 Obsidian / Claude Code 的单篇学术论文系统化精读与归档 Skill。
+# Paper Workflow
 
-将一篇学术论文从「原文提取 → 深度精读 → 知识归档」全流程自动化处理，最终产出 1 个工作文件夹 + 7 个 Markdown 文档 + 原始文件，并持续维护 vault 全局文献索引，让论文精读标准化、可复现、可检索。
+将单篇本地论文整理为带证据定位的精读档案、固定版式的 Word 文献导读，以及规范命名的主文与附录 PDF。当前版本为 **v5.4.2**。
 
-一、项目内容
+[下载完整 Skill](https://github.com/Aniyasama-hub/-Preliminary-reading-workflow-for-papers/raw/main/dist/paper-workflow-v5.4.2.zip) · [新版介绍](RELEASE_NOTES_v5.4.2.md)
 
-是什么？
-`paper-workflow` 是一套封装为 Claude Skill 的论文处理流水线。你只需提供一个论文 PDF（或 Markdown），Claude 即会自动按固定流程完成提取、精读、归档三步工作，无需人工逐项操作。
+## 交付内容
 
-完整流程（8 个步骤）
+| 文件 | 内容 |
+|---|---|
+| `01.英文原文.md` | 规范化正文、完整 Methods、图表注及段落锚点 |
+| `02.论文图片简析.md` | 依据正文与图注解读核心证据 |
+| `03.摘要.md` | 研究问题、设计、关键发现与局限 |
+| `04.术语表.md` | 术语、译名、本文语境及证据定位 |
+| `05.文献轮讲归档.md` | 适合学术组会汇报的连续正文 |
+| `YYYYMMDD-文献导读-姓名.docx` | 从 05 排版生成的 Word 导读 |
+| 规范命名的主文及全部附录 PDF | 与报告放在同一交付目录，保留原文内容与来源关系 |
 
-| 步骤 | 产出文件 | 内容 |
-| :-: | :--- | :--- |
-| 0 | 工作文件夹 | 以「核心材料+核心机制 年月」命名（≤20 字），内含原始 PDF |
-| 1 | `01.英文原文.md` | 提取并清理后的论文正文（MinerU 高保真提取，无参考文献/声明） |
-| 2 | `03.摘要.md` | 核心观点提炼，3–7 条 bullet，含关键数据 |
-| 3 | `04.术语表.md` | 术语归纳表（≥8 个），三列：术语 / 中文译名 / 上下文解释 |
-| 4 | `05.逐段精读总结.md` | 逐段精读，六要素模板（不含 Abstract） |
-| 5 | `06.关键问题问答.md` | 苏格拉底式问答，8–12 问，覆盖动机/策略/机制/验证/边界 |
-| 6 | `08.论文信息汇总.md` | YAML 元数据索引页，链接全部子文档 |
-| 7 | `09.文献轮讲归档.md` | 轮讲总结，六节结构（标题期刊/科学问题/设计思路/创新点/关键数据/总结反思） |
-| 8 | `文献精读总览.md` | 更新 vault 全局索引（按领域分组、年份降序、去重） |
+Markdown 文档连续编号 01—05。Word 和原文 PDF 不加文档序号。没有附录时交付主文 PDF；Markdown 主文保留原格式。文献总览在本地工作目录更新，事实、来源、页码和审计记录保存于 `.paper-workflow/`。
 
-> 文件编号有意跳过 02 和 07，为后续扩展保留。（因为一开始在02.07设计了论文图片直接捕获并在线分析的流程，在obsidian接了kimi3.0，太费钱了，分析每篇成本10r往上，遂现在换成deepseek，虽然没有多模态感知，但是成本骤降到0.1r左右/篇）
+## 安装与配置
 
-关键技术要点
+此 Skill 需要能够读取本地文件、执行 Python 脚本并检索来源的 AI 助手。将下载包中的完整 `paper-workflow/` 放入所用工具的技能目录，或让助手直接读取其中的 `SKILL.md`。保留脚本、参考规范与模板的相对位置。
 
-- PDF 提取：调用 `pdf-converter` skill（MinerU Open API），支持公式、表格、图片高保真输出；小文件（≤10MB / ≤20 页）可用免认证的 `flash-extract` 模式。
-- 伪影清理：自动清除 MinerU 输出中的 `<sup>`/`<sub>`、LaTeX 命令、图片占位符、拆散数字、拆行单词等 9 类伪影。
-- 截断规则：以 References 为界截断，丢弃参考文献列表与文末声明（CRediT、Data availability 等），Methods 参数完整保留。
-- Agent 合并策略：全部任务合并为 3 个 Agent 阶段，只在开始时读取一次上下文，显著降低 token 消耗；Agent 中断时自动补齐缺失文件。
+也可克隆仓库到指定的技能目录：
 
-二、项目的实用性
+```bash
+git clone https://github.com/Aniyasama-hub/-Preliminary-reading-workflow-for-papers.git paper-workflow
+cd paper-workflow
+python -m pip install -r requirements.txt
+```
 
-解决什么问题？
-科研人员在精读论文时常遇到：提取文本繁琐、格式不统一、精读产出零散、文献积累难检索、轮讲汇报要临时整理素材。`paper-workflow` 一次性解决这些痛点：
-| 痛点 | 本项目的解决方式 |
-| :--- | :--- |
-| 手动从 PDF 提取正文 | MinerU Open API 自动提取并清理伪影 |
-| 精读产出格式不统一 | 固定模板产出 4 份分析文档，六要素齐全 |
-| 文献无全局索引 | 自动维护 `文献精读总览.md`，按领域分组、年份排序 |
-| 轮讲汇报缺素材 | 自动生成六节结构的轮讲归档文档 |
-| 重复劳动与 token 浪费 | Agent 合并执行策略，一次读取、批量产出 |
+使用 Python 3.11 或以上版本。编辑 `vault-config.yaml`，填写本地输出目录及 `word_export.presenter`。配置中的普通相对路径相对于配置文件，`reference_root` 相对于技能目录。
 
-适用人群与场景
+```yaml
+vault_root: "../paper-workflow-debug"
+word_export:
+  enabled: true
+  presenter: "你的姓名"
+  timezone: "Asia/Shanghai"
+```
 
-- 研究生 / 科研人员：需要系统精读大量文献并长期积累知识库
-- Obsidian 用户：将论文精读结果以原生 Markdown / wikilink 沉淀进个人知识库
-- 课题组组会 / 文献轮讲：直接产出可汇报的轮讲素材
-- 结核免疫 / 纳米医学方向：已内置对领域论文（如免疫代谢、纳米治疗）的适配经验
+Word 文献导读生成使用内置模板。非 PDF 附录的转换还需要本地工具：Windows 的 Office 文件使用相应的 Word、Excel 或 PowerPoint；其他系统使用 LibreOffice。Word 页面审阅需要可用的 Office 或 LibreOffice 渲染环境。MinerU 为可选提取工具，未配置时可使用本地 PDF 解析工具。
 
-质量保障
-- 所有产出基于原文，不联网、不编造数据（YAML 字段仅取原文可见信息）。
-- 内置完整质量检查清单（步骤 1 伪影清理 / 步骤 2–5 分析规范 / 步骤 6–8 归档规范 / 交付物清单）。
-- 命名、编号、链接、排序均自动化，保证 vault 内一致性。
+## 使用
 
-三、用户如何开始项目
+向助手提供主文和附录所在目录，并要求使用本 Skill。例如：
 
-环境要求：
-- Claude Code / Claude in Obsidian（用于调用 Skill）
-- `pdf-converter` skill（PDF 提取依赖，提供 MinerU Open API 调用）
-  - 若未安装，需先配置 `mineru-open-api` CLI 及其 token（`mineru-open-api auth`）
+> 使用 paper-workflow 分析这篇论文，将结果保存到配置的本地输出目录。
 
-安装方式：
-将本仓库放入 Claude 的 skills 目录（二选一）：
-用户级
-git clone https://github.com/Weisheng-Zhang/paper-workflow.git ~/.claude/skills/paper-workflow
-项目级
-git clone https://github.com/Weisheng-Zhang/paper-workflow.git <你的项目>/.claude/skills/paper-workflow
+流程依次执行文件清点、附录转换、统一命名、正文摄取、证据分析、五份 Markdown 写作、Word 排版、审计与交付。默认在本地输出，不自动向 Obsidian 写入技能或档案。原始资料保留不变，复制后的主文 PDF 按哈希核对。
 
-> 若从其他位置安装，可手动将 `SKILL.md` 与 `README.md` 放入任意已配置的 skills 目录。
+原文命名规则：
 
-使用：
-在 Obsidian 或 Claude Code 中，把待处理论文的路径发给 Claude，并说明按工作流处理即可，例如：
-> 「请严格遵循论文初步整理归纳工作流，整理分析 D:\...\论文.pdf」
-> 「按工作流处理这篇论文，做好了直接说一声即可」
-Claude 会自动调用本 Skill，依次完成：创建工作目录 → 提取原文 → 生成 4 份精读分析 → 生成归档文档 → 更新全局总览。
+```text
+期刊简称 年份 第一作者姓氏 中文关键词 正式英文题目.pdf
+期刊简称 年份 第一作者姓氏 中文关键词 正式英文题目-SI.pdf
+```
 
-验证产出：
-处理完成后，在工作目录中应看到：
-工作文件夹/
-├── 01.英文原文.md
-├── 03.摘要.md
-├── 04.术语表.md
-├── 05.逐段精读总结.md
-├── 06.关键问题问答.md
-├── 08.论文信息汇总.md
-├── 09.文献轮讲归档.md
-└── <原始PDF>.pdf
-同时 vault 根目录的 `文献精读总览.md` 会新增对应条目。
+多份附录依次使用 `-SI-01.pdf`、`-SI-02.pdf` 等；非法文件名字符替换为空格，保留题目内容。
 
-四、用户可以在这里获得的项目帮助
+## 模板与参考数据库
 
-- GitHub Issues：遇到 Bug、格式问题或流程异常，请在本仓库 [Issues](https://github.com/Weisheng-Zhang/paper-workflow/issues) 提交，附上：
-  - 操作步骤与输入文件类型（PDF / Markdown）
-  - 报错信息或异常产出示例
-- 功能建议：希望新增的产出文件类型、领域适配或流程改进，同样通过 Issues 提出。
-- 直接联系作者：Weisheng Zhang（Aniyasama@foxmail.com）。
+`references/fixed/` 保存每次调用读取的 Word 模板、样式参数及内容分配规范。模板采用 A4、中文宋体与英文 Times New Roman，正文 12 pt、1.5 倍行距，保留六个大栏目，栏目内使用完整自然段。
 
-反馈与迭代：
-本项目会随本人实际使用持续更新。欢迎通过上述渠道反馈使用体验，帮助完善流程。
+`references/database/` 保存使用过程中积累的五份 Markdown 和证据快照。每次调用检索相关样本，审计通过后自动保存新档案，按 DOI 或题目去重并保留修订。公开版本以空库开始；个人论文、分析档案及本机配置不随发布包提供。
 
----
+## 验证与反馈
 
-## License
+```bash
+python -m unittest discover -s tests -v
+python scripts/validate_archive.py <论文目录>
+python scripts/collect_deliverables.py <论文目录> --output <交付目录>
+```
 
-MIT
+自动测试检查转换与命名、证据与来源、参考库快照、Word 内容分配及交付完整性。正式论文仍需执行内容审计和逐页 Word 审阅。问题和建议请提交至本仓库的 [Issues](https://github.com/Aniyasama-hub/-Preliminary-reading-workflow-for-papers/issues)。
+
+许可证：[MIT](LICENSE)。

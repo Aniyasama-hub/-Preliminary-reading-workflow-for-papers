@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "template": "reading-template.docx",
+  "page": {
+    "width_twips": 11906,
+    "height_twips": 16838,
+    "top_twips": 1440,
+    "bottom_twips": 1440,
+    "left_twips": 1800,
+    "right_twips": 1800,
+    "header_twips": 851,
+    "footer_twips": 992,
+    "grid_line_pitch_twips": 312
+  },
+  "fonts": {
+    "east_asia": "宋体",
+    "latin": "Times New Roman",
+    "body_pt": 12,
+    "chinese_title_pt": 14,
+    "english_title_pt": 12,
+    "section_pt": 12
+  },
+  "paragraph": {
+    "line_multiple": 1.5,
+    "alignment": "justify",
+    "first_line_chars": 2,
+    "first_line_twips": 480
+  },
+  "sections": [
+    {
+      "key": "scientific_question",
+      "title": "科学问题逻辑",
+      "color": "0070C0"
+    },
+    {
+      "key": "design",
+      "title": "设计思路",
+      "color": "4472C4"
+    },
+    {
+      "key": "innovation",
+      "title": "创新点",
+      "color": "4472C4"
+    },
+    {
+      "key": "evidence",
+      "title": "关键数据讨论",
+      "color": "4472C4"
+    },
+    {
+      "key": "reflection",
+      "title": "总结与反思",
+      "color": "4472C4"
+    },
+    {
+      "key": "authors",
+      "title": "通讯作者简介",
+      "color": "4472C4"
+    }
+  ]
+}
