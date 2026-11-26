@@ -2,7 +2,7 @@
 
 运行 `python <技能目录>/scripts/reference_database.py search --query <主题与方法关键词>`；已知论文类型时加 `--paper-type <类型>`。默认读取 3 篇相关样本的归档稿及当前需要的结果文档，按需查看对应英文原文。无合适样本时按交付规范生成。
 
-只参考符合当前规范的信息取舍、连贯段落和清晰的学术表达，不沿用不合规范的标题、碎段、条目式表达和口语化措辞。当前论文的结论、数值和作者资料从当前原文及可靠来源核验。
+只参考符合当前规范的信息取舍、连贯段落和清晰的学术表达，不沿用不合规范的标题、碎段、条目式表达、口语化措辞，以及组会稿中的页码、目录或快速导航。当前论文的结论、数值和作者资料从当前原文及可靠来源核验。
 
 审计完成后，确认 `status.json` 中 `state: completed`、`checks.model_audit: pass` 且 `open_items` 为空，运行 `python <技能目录>/scripts/reference_database.py ingest <论文目录> --apply`。
 

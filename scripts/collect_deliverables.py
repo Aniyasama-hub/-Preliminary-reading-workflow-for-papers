@@ -9,6 +9,7 @@ import shutil
 from rename_inputs import build_name
 from validate_archive import REQUIRED, validate
 from workflow_config import load_config
+from presentation_guard import require_clean_markdown, docx_issues
 
 def io_path(path: Path) -> Path:
     value = str(path.resolve())
@@ -66,6 +67,10 @@ def delivery_files(archive: Path) -> list[Path]:
     selected.append(word_path)
     if any(not io_path(p).is_file() for p in selected):
         raise ValueError('交付文件不完整')
+    require_clean_markdown(io_path(archive / REQUIRED[-1]).read_text(encoding='utf-8-sig'))
+    problems = docx_issues(io_path(word_path))
+    if problems:
+        raise ValueError('Word 组会正文：' + '；'.join(problems))
     return selected
 
 def collect(archive: Path, destination: Path) -> dict:

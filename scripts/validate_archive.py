@@ -8,6 +8,7 @@ from datetime import date
 from pathlib import Path
 import yaml
 from workflow_config import load_config
+from presentation_guard import markdown_issues, docx_issues
 
 REQUIRED = ['01.英文原文.md', '02.论文图片简析.md', '03.摘要.md', '04.术语表.md', '05.文献轮讲归档.md']
 ANCHOR = re.compile(r'<!--\s*id:([\w.-]+)\s+page:([^\s>]+)(?:\s+figs:([^>]+))?\s*-->')
@@ -170,6 +171,8 @@ def validate(root: Path, config: dict, overview: Path | None = None) -> dict:
             if eid not in ev: error(f'{name} 引用不存在的证据：{eid}')
             elif ev[eid].get('source_kind') == 'unverified_lead': error(f'{name} 引用了待核验线索：{eid}')
     front = re.match(r'\A---\s*\n(.*?)\n---\s*(?:\n|$)', contents.get(REQUIRED[-1], ''), re.S)
+    for issue in markdown_issues(contents.get(REQUIRED[-1], '')):
+        error('05 组会正文：' + issue)
     for section in author_sections(contents.get(REQUIRED[-1], '')):
         if PUBLIC_AUTHOR_ID.search(section):
             error('05 通讯作者介绍含邮箱或身份编号；请将核验信息移入隐藏记录')
@@ -191,6 +194,8 @@ def validate(root: Path, config: dict, overview: Path | None = None) -> dict:
         if not target.is_relative_to(root) or target.suffix.lower() != '.docx' or not target.is_file():
             error('Word 导出文件不存在或超出论文目录')
         else:
+            for issue in docx_issues(target):
+                error('Word 组会正文：' + issue)
             if hashlib.sha256(target.read_bytes()).hexdigest() != receipt.get('output_sha256'):
                 error('Word 文件已变化，需要重新审计')
             if not re.fullmatch(r'\d{8}-文献导读-.+\.docx', target.name):

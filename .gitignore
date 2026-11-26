@@ -11,3 +11,6 @@ paper-workflow-debug/
 paper-workflow-knowledge/
 .paper-workflow/
 ~$*
+mineru.json
+mineru.dpapi
+*.credentials.json

@@ -10,6 +10,7 @@ import re
 import zipfile
 from xml.etree import ElementTree as ET
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+from presentation_guard import require_clean_markdown, docx_issues
 
 W = '{http://schemas.openxmlformats.org/wordprocessingml/2006/main}'
 XML = '{http://www.w3.org/XML/1998/namespace}'
@@ -62,6 +63,7 @@ def source_file(archive: Path) -> Path:
 
 def inspect_source(source: Path, title_en: str = '') -> dict:
     raw = source.read_bytes()
+    require_clean_markdown(raw.decode('utf-8-sig'))
     return {'source_sha256': sha(raw), 'source_file': source.name,
             'paragraphs': paragraphs(raw.decode('utf-8-sig'), title_en)}
 
@@ -139,9 +141,17 @@ def build(source: Path, plan: dict, metadata: dict, settings: dict, output_dir: 
             body.remove(par)
     doc.attrib.pop(MC+'Ignorable', None)
     parts['word/document.xml'] = ET.tostring(doc, encoding='utf-8', xml_declaration=True)
+    # Check template content and fields before writing the destination.
+    import io
+    staged = io.BytesIO()
+    with zipfile.ZipFile(staged, 'w', zipfile.ZIP_DEFLATED) as z:
+        for name, data in parts.items(): z.writestr(name, data)
+    staged.seek(0)
+    problems = docx_issues(staged)
+    if problems:
+        raise ValueError('Word 模板：' + '；'.join(problems))
     output_dir.mkdir(parents=True, exist_ok=True)
-    with zipfile.ZipFile(destination, 'w', zipfile.ZIP_DEFLATED) as z:
-        for name,data in parts.items(): z.writestr(name,data)
+    destination.write_bytes(staged.getvalue())
     return {'path': str(destination), 'source_file': source.name, 'source_sha256': snapshot['source_sha256'],
             'template_sha256': sha(template.read_bytes()), 'output_sha256': sha(destination.read_bytes()),
             'paragraph_count': len(by_id), 'section_count': len(profile['sections']),

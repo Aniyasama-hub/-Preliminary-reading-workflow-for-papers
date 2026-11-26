@@ -13,6 +13,16 @@ DEFAULTS = {'overview_file': '文献精读总览.md', 'language': 'zh-CN', 'pres
             'knowledge': {'raw_mode': 'copy', 'chunk_chars': 1600, 'chunk_overlap_chars': 160},
             'tags': {'root': '文献精读', 'domain_vocabulary': []}}
 
+def reject_secrets(value):
+    if isinstance(value, dict):
+        for key, item in value.items():
+            normalized = str(key).lower().replace('-', '_')
+            if normalized in {'api_key', 'apikey', 'api_token', 'token', 'access_token', 'mineru_api_key', 'mineru_token', 'authorization', 'password', 'secret', 'secret_key'} and item:
+                raise ValueError('配置不接受密钥；使用 MinerU 本机凭据配置或 MINERU_API_KEY 环境变量')
+            reject_secrets(item)
+    elif isinstance(value, list):
+        for item in value: reject_secrets(item)
+
 def load_config(path: Path | None = None, archive: Path | None = None) -> dict:
     candidates = []
     if path is not None:
@@ -28,9 +38,13 @@ def load_config(path: Path | None = None, archive: Path | None = None) -> dict:
     selected = next((p for p in candidates if p.is_file()), None)
     result = copy.deepcopy(DEFAULTS)
     if selected:
-        data = yaml.safe_load(selected.read_text(encoding='utf-8-sig'))
+        try:
+            data = yaml.safe_load(selected.read_text(encoding='utf-8-sig'))
+        except yaml.YAMLError:
+            raise ValueError('配置 YAML 无效；请在本机检查格式，密钥使用本机凭据配置') from None
         if not isinstance(data, dict):
             raise ValueError('配置必须是 YAML 对象')
+        reject_secrets(data)
         for key, value in data.items():
             if key in ('knowledge', 'tags', 'word_export'):
                 if not isinstance(value, dict):

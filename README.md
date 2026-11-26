@@ -1,8 +1,8 @@
 # Paper Workflow
 
-将单篇本地论文整理为带证据定位的精读档案、固定版式的 Word 文献导读，以及规范命名的主文与附录 PDF。当前版本为 **v5.4.2**。
+将单篇本地论文整理为带证据定位的精读档案、固定版式的 Word 文献导读，以及规范命名的主文与附录 PDF。当前版本为 **v5.4.3**。
 
-[下载完整 Skill](https://github.com/Aniyasama-hub/-Preliminary-reading-workflow-for-papers/raw/main/dist/paper-workflow-v5.4.2.zip) · [新版介绍](RELEASE_NOTES_v5.4.2.md)
+[下载完整 Skill](https://github.com/Aniyasama-hub/-Preliminary-reading-workflow-for-papers/raw/main/dist/paper-workflow-v5.4.3.zip) · [新版介绍](RELEASE_NOTES_v5.4.3.md)
 
 ## 交付内容
 
@@ -40,7 +40,7 @@ word_export:
   timezone: "Asia/Shanghai"
 ```
 
-Word 文献导读生成使用内置模板。非 PDF 附录的转换还需要本地工具：Windows 的 Office 文件使用相应的 Word、Excel 或 PowerPoint；其他系统使用 LibreOffice。Word 页面审阅需要可用的 Office 或 LibreOffice 渲染环境。MinerU 为可选提取工具，未配置时可使用本地 PDF 解析工具。
+Word 文献导读生成使用内置模板。非 PDF 附录的转换还需要本地工具：Windows 的 Office 文件使用相应的 Word、Excel 或 PowerPoint；其他系统使用 LibreOffice。Word 页面审阅需要可用的 Office 或 LibreOffice 渲染环境。PDF 使用 MinerU 精准解析接口。首次使用在浏览器登录 [MinerU](https://mineru.net/) 并在 [Token 管理](https://mineru.net/apiManage/token) 创建短期 Token（90 天，以官网实际期限为准）。在本机交互终端运行 `python scripts/mineru_api.py configure` 隐藏输入密钥；也可由秘密管理功能注入 `MINERU_API_KEY`。凭据保存在 skill 之外，不填入 YAML 或对话。每次运行执行 `python scripts/mineru_api.py check`，结果只显示在对话中。操作及错误处理见 [凭据规范](references/mineru-auth.md)。
 
 ## 使用
 
@@ -48,7 +48,9 @@ Word 文献导读生成使用内置模板。非 PDF 附录的转换还需要本�
 
 > 使用 paper-workflow 分析这篇论文，将结果保存到配置的本地输出目录。
 
-流程依次执行文件清点、附录转换、统一命名、正文摄取、证据分析、五份 Markdown 写作、Word 排版、审计与交付。默认在本地输出，不自动向 Obsidian 写入技能或档案。原始资料保留不变，复制后的主文 PDF 按哈希核对。
+05 与 Word 不显示页码、目录、快速导航和内部跳转，证据定位保存在隐藏工作层。
+
+流程依次执行凭据检查、文件清点、附录转换、统一命名、正文摄取、证据分析、五份 Markdown 写作、Word 排版、审计与交付。默认在本地输出，不自动向 Obsidian 写入技能或档案。原始资料保留不变，复制后的主文 PDF 按哈希核对。
 
 原文命名规则：
 
@@ -61,6 +63,8 @@ Word 文献导读生成使用内置模板。非 PDF 附录的转换还需要本�
 
 ## 模板与参考数据库
 
+内容写作规则已内置于 [writing-standard.md](references/writing-standard.md)，由 `anti-defensive-writing` 中适用于文献整理的规则提炼，无需单独安装。直接陈述观点、保留证据对应的限定，并删除冗余解释；01 保留原文，02—05 与 Word 按用途执行。
+
 `references/fixed/` 保存每次调用读取的 Word 模板、样式参数及内容分配规范。模板采用 A4、中文宋体与英文 Times New Roman，正文 12 pt、1.5 倍行距，保留六个大栏目，栏目内使用完整自然段。
 
 `references/database/` 保存使用过程中积累的五份 Markdown 和证据快照。每次调用检索相关样本，审计通过后自动保存新档案，按 DOI 或题目去重并保留修订。公开版本以空库开始；个人论文、分析档案及本机配置不随发布包提供。
@@ -69,6 +73,7 @@ Word 文献导读生成使用内置模板。非 PDF 附录的转换还需要本�
 
 ```bash
 python -m unittest discover -s tests -v
+python scripts/scan_release.py .
 python scripts/validate_archive.py <论文目录>
 python scripts/collect_deliverables.py <论文目录> --output <交付目录>
 ```

@@ -1,5 +1,5 @@
 from pathlib import Path
-import sys, json, tempfile, unittest, hashlib
+import sys, json, tempfile, unittest, hashlib, zipfile
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent/'scripts'))
@@ -25,7 +25,9 @@ class DeliveryTests(unittest.TestCase):
             rows.append({'path':name,'role':'supplement' if si else 'main','sha256':sha(p),'original_sha256':sha(p),'converted':si,'conversion_review':'pass' if si else 'not_required'})
         self.prep={'metadata':metadata,'mode':'completed','files':rows}
         write(hidden/'input-preparation.json',self.prep)
-        word=self.archive/'20261030-文献导读-测试者.docx';word.write_bytes(b'word guide')
+        word=self.archive/'20261030-文献导读-测试者.docx'
+        with zipfile.ZipFile(word,'w') as z:
+            z.writestr('word/document.xml','<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>文献导读正文</w:t></w:r></w:p></w:body></w:document>')
         write(hidden/'word-export.json',{'path':str(word),'output_sha256':sha(word)})
         self.out=self.root/'delivery'
     def tearDown(self):self.tmp.cleanup()
@@ -53,5 +55,9 @@ class DeliveryTests(unittest.TestCase):
         self.prep['files'][0]['sha256']=sha(self.pdfs[0])
         write(self.archive/'.paper-workflow/input-preparation.json',self.prep)
         with self.assertRaisesRegex(ValueError,'原始 PDF 不一致'):collect(self.archive,self.out)
+    def test_page_locator_blocks_delivery_before_any_copy(self):
+        (self.archive/REQUIRED[-1]).write_text('结果见第 7 页。',encoding='utf-8')
+        with self.assertRaisesRegex(ValueError,'页码'):collect(self.archive,self.out)
+        self.assertFalse(self.out.exists())
 
 if __name__=='__main__':unittest.main()
